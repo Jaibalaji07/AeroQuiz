@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # AeroQuiz - Premium Online Quiz & Assessment System
 
 AeroQuiz is a full-stack, web-based assessment application featuring a stunning glassmorphic UI, a Python Flask API backend, and a MySQL database. It supports automatic grading, real-time timers, user history tracking, and a fully functional admin dashboard.
