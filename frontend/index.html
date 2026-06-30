@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroQuiz - Premium Online Assessment & QA Testing Hub</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2pdf for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background Elements for Glassmorphic glow -->
+    <div class="glow-bg">
+        <div class="blob blob-purple"></div>
+        <div class="blob blob-cyan"></div>
+        <div class="blob blob-pink"></div>
+    </div>
+
+
+
+    <!-- Plagiarism / Tab Switch Warning Overlay -->
+    <div id="plagiarism-overlay" class="modal-overlay hidden">
+        <div class="modal-card glass-card warning-card">
+            <div class="modal-header text-danger">
+                <i class="fa-solid fa-triangle-exclamation modal-icon fa-beat"></i>
+                <h3>SECURITY VIOLATION DETECTED</h3>
+            </div>
+            <div class="modal-body">
+                <p class="warning-text">You switched tabs or moved away from the assessment window. This violates exam regulations.</p>
+                <p class="warning-subtext">Warnings: <strong id="plagiarism-warnings-count" class="highlight-red">1 / 2</strong>. Next violation will trigger **AUTOMATIC SUBMISSION**.</p>
+            </div>
+            <div class="modal-actions">
+                <button id="plagiarism-dismiss-btn" class="btn btn-danger">Return to Test</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header / Navigation -->
+        <header class="app-header glass-card">
+            <div class="logo">
+                <i class="fa-solid fa-graduation-cap logo-icon"></i>
+                <span class="logo-text">Aero<span class="highlight">Quiz</span></span>
+            </div>
+            
+
+
+            <nav class="nav-links">
+                <span id="welcome-message" class="nav-user-info hidden">Welcome, <strong id="username-display">User</strong></span>
+                <button id="qa-dashboard-btn" class="btn btn-secondary hidden"><i class="fa-solid fa-flask"></i> QA Dashboard</button>
+                <button id="admin-panel-btn" class="btn btn-secondary hidden"><i class="fa-solid fa-sliders"></i> Admin Panel</button>
+                <button id="dashboard-btn" class="btn btn-secondary hidden"><i class="fa-solid fa-house"></i> Dashboard</button>
+                <button id="logout-btn" class="btn btn-danger hidden"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+            </nav>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- 1. AUTHENTICATION SECTION (Login & Register) -->
+            <section id="auth-section" class="view-section active">
+                <div class="auth-card-container">
+                    <!-- Login Card -->
+                    <div id="login-card" class="auth-card glass-card fade-in">
+                        <h2>Sign In</h2>
+                        <p class="auth-subtitle">Welcome back! Access your assessments.</p>
+                        <div id="login-error" class="alert alert-error hidden"></div>
+                        <form id="login-form">
+                            <div class="form-group">
+                                <label for="login-username"><i class="fa-solid fa-user"></i> Username</label>
+                                <input type="text" id="login-username" required placeholder="Enter your username">
+                            </div>
+                            <div class="form-group">
+                                <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+                                <input type="password" id="login-password" required placeholder="Enter your password">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Sign In <i class="fa-solid fa-arrow-right-to-bracket"></i></button>
+                        </form>
+                        <p class="auth-footer">Don't have an account? <a href="#" id="show-register-btn">Create one</a></p>
+                    </div>
+
+                    <!-- Register Card -->
+                    <div id="register-card" class="auth-card glass-card fade-in hidden">
+                        <h2>Create Account</h2>
+                        <p class="auth-subtitle">Sign up to start attempting quizzes.</p>
+                        <div id="register-error" class="alert alert-error hidden"></div>
+                        <div id="register-success" class="alert alert-success hidden"></div>
+                        <form id="register-form">
+                            <div class="form-group">
+                                <label for="register-username"><i class="fa-solid fa-user-plus"></i> Username</label>
+                                <input type="text" id="register-username" required placeholder="Choose a username">
+                            </div>
+                            <div class="form-group">
+                                <label for="register-password"><i class="fa-solid fa-lock"></i> Password</label>
+                                <input type="password" id="register-password" required placeholder="Create a password">
+                            </div>
+                            <div class="form-group">
+                                <label for="register-confirm-password"><i class="fa-solid fa-shield-halved"></i> Confirm Password</label>
+                                <input type="password" id="register-confirm-password" required placeholder="Confirm your password">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Register <i class="fa-solid fa-user-check"></i></button>
+                        </form>
+                        <p class="auth-footer">Already have an account? <a href="#" id="show-login-btn">Sign in</a></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. DASHBOARD SECTION -->
+            <section id="dashboard-section" class="view-section hidden">
+                <div class="dashboard-grid">
+                    <!-- Categories and Available Quizzes -->
+                    <div class="categories-panel">
+                        <div class="section-title-container">
+                            <h2>Select a Quiz</h2>
+                            <p>Choose a category to test your proficiency (includes -0.25 negative marking per incorrect answer)</p>
+                        </div>
+                        <div id="categories-container" class="categories-grid">
+                            <div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Loading categories...</div>
+                        </div>
+
+                        <!-- Performance Analytics charts wrapper -->
+                        <div class="analytics-wrapper glass-card fade-in">
+                            <h3><i class="fa-solid fa-chart-line text-cyan"></i> Performance Analytics</h3>
+                            <div class="charts-grid">
+                                <div class="chart-container">
+                                    <canvas id="scoreTrendChart"></canvas>
+                                </div>
+                                <div class="chart-container">
+                                    <canvas id="categoryAccuracyChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Stats & History Sidebar -->
+                    <div class="sidebar-panel glass-card">
+                        <h3>Your Activity</h3>
+                        <div class="user-stats">
+                            <div class="stat-card">
+                                <span class="stat-num" id="stat-attempts">0</span>
+                                <span class="stat-lbl">Attempts</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-num" id="stat-avg">0%</span>
+                                <span class="stat-lbl">Avg Score</span>
+                            </div>
+                        </div>
+                        <div class="history-section">
+                            <h4>Recent Performance</h4>
+                            <div id="attempts-history-list" class="history-list">
+                                <p class="empty-msg">No quiz attempts yet. Start one!</p>
+                            </div>
+                        </div>
+                        <div class="leaderboard-section" style="margin-top: 30px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 20px;">
+                            <h4>Global Leaderboard</h4>
+                            <div id="leaderboard-list" class="history-list">
+                                <p class="empty-msg">No leaderboard records found.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. QUIZ PANELS SECTION (Active Quiz) -->
+            <section id="quiz-section" class="view-section hidden">
+                <div class="quiz-layout">
+                    <!-- Left: Questions & Progress -->
+                    <div class="quiz-main glass-card">
+
+
+                        <div class="quiz-header">
+                            <div>
+                                <span class="quiz-category-badge" id="quiz-category-name">Category</span>
+                                <h3 id="quiz-title">Quiz Question</h3>
+                            </div>
+                            <!-- Timer Widget -->
+                            <div class="timer-widget" id="timer-container">
+                                <i class="fa-regular fa-clock"></i>
+                                <span id="timer-display">10:00</span>
+                                <button id="timer-pause-btn" class="btn btn-secondary btn-icon" style="width:24px; height:24px; font-size:10px;" title="Pause/Resume Timer"><i class="fa-solid fa-pause"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="progress-container">
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" id="quiz-progress-fill" style="width: 0%"></div>
+                            </div>
+                            <div class="progress-text">Question <span id="current-q-num">1</span> of <span id="total-q-num">5</span></div>
+                        </div>
+
+                        <!-- Question Box -->
+                        <div class="question-container" id="question-box">
+                            <div class="question-text" id="question-text">
+                                Loading question...
+                            </div>
+                            <div class="options-list" id="options-list">
+                                <!-- Options will be injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Navigation Buttons -->
+                        <div class="quiz-actions">
+                            <button id="prev-question-btn" class="btn btn-secondary"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                            <span class="question-markers-container" id="question-markers">
+                                <!-- Micro circles indicating question state (attempted/current/unattempted) -->
+                            </span>
+                            <button id="next-question-btn" class="btn btn-primary">Next <i class="fa-solid fa-chevron-right"></i></button>
+                            <button id="submit-quiz-btn" class="btn btn-success hidden"><i class="fa-solid fa-check-double"></i> Submit Quiz</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. RESULTS SECTION -->
+            <section id="results-section" class="view-section hidden">
+                <div class="results-layout glass-card" id="pdf-export-root">
+                    <div class="results-header" data-html2canvas-ignore="true">
+                        <h2>Assessment Summary</h2>
+                        <div class="results-header-actions">
+                            <button id="download-pdf-btn" class="btn btn-secondary"><i class="fa-solid fa-file-pdf"></i> PDF Report</button>
+                            <button id="retry-incorrect-btn" class="btn btn-warning hidden"><i class="fa-solid fa-rotate-left"></i> Retry Wrong Only</button>
+                            <button id="back-to-dashboard-btn" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Dashboard</button>
+                        </div>
+                    </div>
+
+                    <!-- Score Card Panel -->
+                    <div class="score-summary-panel">
+                        <!-- Score Circle Radial -->
+                        <div class="score-radial-container">
+                            <div class="score-radial">
+                                <svg>
+                                    <circle cx="80" cy="80" r="70"></circle>
+                                    <circle id="score-radial-progress" cx="80" cy="80" r="70" style="stroke-dashoffset: 440;"></circle>
+                                </svg>
+                                <div class="score-radial-text">
+                                    <span id="score-percent">0%</span>
+                                    <span class="score-fraction" id="score-fraction">0 / 0</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="score-feedback-text">
+                            <h3 id="feedback-title">Great Effort!</h3>
+                            <p id="feedback-message">You have completed the assessment. Review your answers below to identify key improvement areas.</p>
+                            
+                            <!-- Plagiarism Alert Notice -->
+                            <div id="results-plagiarism-alert" class="alert alert-error hidden" style="margin-top: 15px;">
+                                <i class="fa-solid fa-shield-cat"></i> Plagiarism / tab switch violation was logged during this attempt.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question Review Section -->
+                    <div class="results-review-section">
+                        <h3>Detailed Response Breakdown</h3>
+                        <div id="results-review-list" class="review-list">
+                            <!-- Question reviews injected here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. ADMIN PANEL SECTION -->
+            <section id="admin-section" class="view-section hidden">
+                <div class="admin-layout">
+                    <!-- Sidebar Form to Add/Edit Question -->
+                    <div class="admin-form-panel glass-card">
+                        <h3 id="admin-form-title">Add New Question</h3>
+                        <div id="admin-form-alert" class="alert hidden"></div>
+                        <form id="admin-question-form">
+                            <input type="hidden" id="admin-question-id" value="">
+                            
+                            <div class="form-group">
+                                <label for="admin-category"><i class="fa-solid fa-list"></i> Category</label>
+                                <select id="admin-category" required>
+                                    <option value="" disabled selected>Select Category</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="admin-q-text"><i class="fa-solid fa-question"></i> Question Text</label>
+                                <textarea id="admin-q-text" rows="3" required placeholder="Type the question here..."></textarea>
+                            </div>
+
+                            <div class="form-group option-group">
+                                <label for="admin-opt-a"><span class="opt-label">A</span> Option A</label>
+                                <input type="text" id="admin-opt-a" required placeholder="Option A text">
+                            </div>
+
+                            <div class="form-group option-group">
+                                <label for="admin-opt-b"><span class="opt-label">B</span> Option B</label>
+                                <input type="text" id="admin-opt-b" required placeholder="Option B text">
+                            </div>
+
+                            <div class="form-group option-group">
+                                <label for="admin-opt-c"><span class="opt-label">C</span> Option C</label>
+                                <input type="text" id="admin-opt-c" required placeholder="Option C text">
+                            </div>
+
+                            <div class="form-group option-group">
+                                <label for="admin-opt-d"><span class="opt-label">D</span> Option D</label>
+                                <input type="text" id="admin-opt-d" required placeholder="Option D text">
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="admin-correct-opt"><i class="fa-solid fa-square-check"></i> Correct Answer</label>
+                                    <select id="admin-correct-opt" required>
+                                        <option value="" disabled selected>Select</option>
+                                        <option value="A">A</option>
+                                        <option value="B">B</option>
+                                        <option value="C">C</option>
+                                        <option value="D">D</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="admin-marks"><i class="fa-solid fa-star"></i> Marks</label>
+                                    <input type="number" id="admin-marks" min="1" value="1" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="admin-neg-marks"><i class="fa-solid fa-circle-minus"></i> Neg Marks</label>
+                                    <input type="number" id="admin-neg-marks" min="0" step="0.25" value="0.25" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="admin-explanation"><i class="fa-solid fa-circle-info"></i> Explanation</label>
+                                    <input type="text" id="admin-explanation" placeholder="Explanation for correct answer">
+                                </div>
+                            </div>
+
+                            <div class="admin-form-actions">
+                                <button type="submit" id="admin-submit-btn" class="btn btn-success btn-block">Save Question <i class="fa-solid fa-floppy-disk"></i></button>
+                                <button type="button" id="admin-cancel-btn" class="btn btn-secondary btn-block hidden">Cancel Edit</button>
+                            </div>
+                        </form>
+
+                        <div class="admin-bulk-panel" style="margin-top: 30px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 25px;">
+                            <h3>Bulk CSV Upload</h3>
+                            <div id="admin-bulk-alert" class="alert hidden" style="margin-bottom:15px; font-size:12.5px; padding:10px;"></div>
+                            <form id="admin-bulk-form">
+                                <div class="form-group">
+                                    <label for="admin-bulk-category"><i class="fa-solid fa-list"></i> Category Target</label>
+                                    <select id="admin-bulk-category" required>
+                                        <option value="" disabled selected>Select Category</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="admin-bulk-csv"><i class="fa-solid fa-file-csv"></i> CSV Text</label>
+                                    <textarea id="admin-bulk-csv" rows="5" required placeholder="question_text,option_a,option_b,option_c,option_d,correct_option(A-D),marks,negative_marks,explanation" style="width:100%; padding:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:var(--text-primary); font-family:var(--font-primary); font-size:12.5px; resize:vertical;"></textarea>
+                                    <small style="display:block; font-size:11px; color:var(--text-secondary); margin-top:5px; line-height:1.4;">
+                                        Format: question,optA,optB,optC,optD,correctOpt(A-D),marks,negMarks,explanation (One per line)
+                                    </small>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block">Bulk Import Questions <i class="fa-solid fa-file-import"></i></button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Table of existing questions -->
+                    <div class="admin-table-panel glass-card">
+                        <div class="table-header">
+                            <h3>Manage Questions</h3>
+                            <div class="search-filter">
+                                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                                <input type="text" id="admin-search-input" placeholder="Search questions...">
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table id="admin-questions-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 15%">Category</th>
+                                        <th style="width: 45%">Question</th>
+                                        <th style="width: 25%">Options (A-D)</th>
+                                        <th style="width: 5%">Ans</th>
+                                        <th style="width: 10%">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-questions-list">
+                                    <tr>
+                                        <td colspan="5" class="table-loading"><i class="fa-solid fa-spinner fa-spin"></i> Loading questions list...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. QA DASHBOARD SECTION (NEW) -->
+            <section id="qa-section" class="view-section hidden">
+                <div class="qa-dashboard-layout">
+                    
+                    <!-- Top section: QA metrics & Test logs -->
+                    <div class="qa-grid-top">
+                        <!-- QA Summary statistics card -->
+                        <div class="glass-card qa-summary-card">
+                            <h3><i class="fa-solid fa-check-double text-success"></i> Manual QA Run Summary</h3>
+                            <div class="qa-stats">
+                                <div class="qa-stat-item">
+                                    <span class="qa-stat-val text-cyan">18</span>
+                                    <span class="qa-stat-lbl">Test Cases</span>
+                                </div>
+                                <div class="qa-stat-item">
+                                    <span class="qa-stat-val text-success">18</span>
+                                    <span class="qa-stat-lbl">Passed</span>
+                                </div>
+                                <div class="qa-stat-item">
+                                    <span class="qa-stat-val text-danger">0</span>
+                                    <span class="qa-stat-lbl">Failed</span>
+                                </div>
+                                <div class="qa-stat-item">
+                                    <span class="qa-stat-val text-warning">100%</span>
+                                    <span class="qa-stat-lbl">Defect Free</span>
+                                </div>
+                            </div>
+                            <div style="margin-top:20px; font-size:13px; color:var(--text-secondary); line-height:1.5;">
+                                <i class="fa-solid fa-clipboard-check"></i> System has undergone rigorous functional verification focusing on negative inputs, session recovery, JWT authorization token checks, plagiarism visibility timeouts, and transaction rollbacks.
+                            </div>
+                        </div>
+
+                        <!-- Real-time Diagnostics log console (Simulates network logs / event monitoring) -->
+                        <div class="glass-card qa-log-card">
+                            <h3><i class="fa-solid fa-terminal text-cyan"></i> Real-time Diagnostic Logger</h3>
+                            <div class="qa-console-wrapper">
+                                <div id="qa-console-log" class="qa-console">
+                                    <!-- Dynamic logs will append here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom section: Filterable Test Cases and Bug Log -->
+                    <div class="qa-tabs-container glass-card">
+                        <!-- QA Tab headers -->
+                        <div class="qa-tab-headers">
+                            <button id="qa-tab-btn-cases" class="qa-tab-btn active" onclick="switchQATab('cases')">Verified Test Cases</button>
+                            <button id="qa-tab-btn-bugs" class="qa-tab-btn" onclick="switchQATab('bugs')">Bug Tracking Ledger (Fixed)</button>
+                        </div>
+
+                        <!-- Tab 1: Test Cases Table -->
+                        <div id="qa-tab-cases" class="qa-tab-content active">
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 10%">Case ID</th>
+                                            <th style="width: 15%">Category</th>
+                                            <th style="width: 45%">Verification Description</th>
+                                            <th style="width: 20%">Expected Outcome</th>
+                                            <th style="width: 10%">Execution</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="qa-test-cases-table">
+                                        <!-- Will be dynamically generated in app.js -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Bug Logs Table -->
+                        <div id="qa-tab-bugs" class="qa-tab-content">
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 10%">Bug ID</th>
+                                            <th style="width: 20%">Title / Location</th>
+                                            <th style="width: 10%">Severity</th>
+                                            <th style="width: 45%">Description & QA Resolution Detail</th>
+                                            <th style="width: 15%">State</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="qa-bug-logs-table">
+                                        <!-- Will be dynamically generated in app.js -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Premium Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 AeroQuiz Assessment Engine. Designed for Quality & Excellence.</p>
+        </footer>
+    </div>
+
+    <!-- Warning / Confirmation Modal -->
+    <div id="warning-modal" class="modal-overlay hidden">
+        <div class="modal-card glass-card">
+            <div class="modal-header text-warning">
+                <i class="fa-solid fa-triangle-exclamation modal-icon"></i>
+                <h3>Unanswered Questions</h3>
+            </div>
+            <div class="modal-body">
+                <p>You have left <span id="unanswered-count">0</span> questions blank. Do you want to submit anyway or go back and review?</p>
+            </div>
+            <div class="modal-actions">
+                <button id="modal-cancel-btn" class="btn btn-secondary">Review Answers</button>
+                <button id="modal-confirm-btn" class="btn btn-warning">Submit Anyway</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
